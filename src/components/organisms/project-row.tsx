@@ -6,6 +6,7 @@ import { padNumber } from "#/lib/format"
 import { EASE } from "#/lib/motion"
 import { useI18n } from "#/providers/i18n-provider"
 import type { Project } from "#/schemas/projects"
+import { fetchPage, useFields, useVunoraEditScope } from "../../lib/vunora"
 
 type ProjectRowProps = {
 	project: Project
@@ -20,6 +21,9 @@ type ProjectRowProps = {
 
 /** Row of the projects archive. */
 export const ProjectRow = ({ project, number, order, hovered, onHoverChange }: ProjectRowProps) => {
+  const { data: cmsPage } = fetchPage("lang-projects")
+  const f = useFields(cmsPage)
+  useVunoraEditScope(cmsPage, "src/components/organisms/project-row.tsx")
 	const { t, pick, langParam } = useI18n()
 
 	const linkClassName = cn(
@@ -49,7 +53,7 @@ export const ProjectRow = ({ project, number, order, hovered, onHoverChange }: P
 				to="/{-$lang}/projects/$slug"
 				params={{ lang: langParam, slug: project.slug }}
 				viewTransition
-				data-cursor={t("cursor.view")}
+				data-cursor={f.project_row_cursor_view_1 ?? t("cursor.view")}
 				className={linkClassName}
 			>
 				<span className="font-mono text-xs text-muted">{padNumber(number)}</span>

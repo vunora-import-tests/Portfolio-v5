@@ -14,6 +14,7 @@ import { EASE } from "#/lib/motion"
 import { useI18n } from "#/providers/i18n-provider"
 import { PageHead } from "#/seo/page-head"
 import { notFoundMeta } from "#/seo/page-meta"
+import { fetchSharedBlock, useSharedFields } from "../../lib/vunora"
 
 const PARALLAX_SPRING = { stiffness: 60, damping: 18 }
 
@@ -56,6 +57,8 @@ const Digit = ({ char, depth, filled, pointerX, pointerY, delay }: DigitProps) =
 
 /** 404 page: giant animated code, short text, terminal listing existing pages. */
 export const NotFoundPage = () => {
+  const sb = fetchSharedBlock("a6dc556b4c978e2f")
+  const f = useSharedFields(sb.data)
 	const { t, lang, langParam } = useI18n()
 	const pointerX = useMotionValue(0)
 	const pointerY = useMotionValue(0)
@@ -129,7 +132,7 @@ export const NotFoundPage = () => {
 					</motion.p>
 
 					<h1 className="mt-4">
-						<span className="sr-only">404. </span>
+						<span className="sr-only">{f.text_1 ?? '404.'} </span>
 						<span aria-hidden className={codeClassName}>
 							{DIGITS.map((digit, index) => (
 								<Digit key={index} {...digit} pointerX={pointerX} pointerY={pointerY} delay={0.1 + index * 0.08} />

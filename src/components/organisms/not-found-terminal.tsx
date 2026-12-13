@@ -11,6 +11,7 @@ import { EASE } from "#/lib/motion"
 import type { TerminalEffect } from "#/lib/terminal-commands"
 import { runTerminalCommand } from "#/lib/terminal-commands"
 import { useI18n } from "#/providers/i18n-provider"
+import { fetchSharedBlock, useSharedFields } from "../../lib/vunora"
 
 /** Between lines, in s. */
 const LINE_DELAY = 0.12
@@ -33,6 +34,8 @@ type NotFoundTerminalProps = {
  * Easter egg: the prompt is a tiny working shell (`help`, `ls`, `cd`, `whoami`...).
  */
 export const NotFoundTerminal = ({ className }: NotFoundTerminalProps) => {
+  const sb = fetchSharedBlock("f8aeedd00f18e24f")
+  const f = useSharedFields(sb.data)
 	const { t, lang, langParam } = useI18n()
 	const navigate = useNavigate()
 	const goToSection = useGoToSection()
@@ -110,10 +113,10 @@ export const NotFoundTerminal = ({ className }: NotFoundTerminalProps) => {
 				{`curl -I ${host}${pathname}`}
 			</p>,
 			<p key="status">
-				<span className="font-semibold text-coral">HTTP/2 404</span>
-				<span className="text-white/50"> Not Found</span>
+				<span className="font-semibold text-coral">{f.text_1 ?? 'HTTP/2 404'}</span>
+				<span className="text-white/50"> {f.text_2 ?? 'Not Found'}</span>
 			</p>,
-			<p key="hint" className="mt-2 text-white/40">{`# ${t("notFound.terminalHint")}`}</p>,
+			<p key="hint" className="mt-2 text-white/40">{`# ${f.not_found_terminal_hint_1 ?? t("notFound.terminalHint")}`}</p>,
 			...suggestions.map(suggestion => (
 				<Link key={suggestion.to} to={suggestion.to} params={{ lang: langParam }} className={linkClassName}>
 					<span className="text-coral transition-transform duration-300 ease-out-expo group-hover:translate-x-1">→</span>
@@ -125,7 +128,7 @@ export const NotFoundTerminal = ({ className }: NotFoundTerminalProps) => {
 
 	return (
 		<div className={windowClassName}>
-			<WindowBar frame="app" title="zsh" />
+			<WindowBar frame="app" title={f.windowbar_title_1 ?? 'zsh'} />
 			{/* Click anywhere focuses the prompt, like a real terminal. */}
 			{/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
 			<div ref={bodyRef} data-lenis-prevent className={bodyClassName} onClick={() => inputRef.current?.focus({ preventScroll: true })}>

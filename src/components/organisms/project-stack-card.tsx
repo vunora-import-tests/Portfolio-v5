@@ -11,6 +11,7 @@ import { cn } from "#/lib/cn"
 import { padNumber } from "#/lib/format"
 import { useI18n } from "#/providers/i18n-provider"
 import type { Project } from "#/schemas/projects"
+import { fetchPage, useFields, useVunoraEditScope } from "../../lib/vunora"
 
 type ProjectStackCardProps = {
 	project: Project
@@ -22,6 +23,9 @@ type ProjectStackCardProps = {
 
 /** Sticky card, shrinks and darkens as the next one covers it. */
 export const ProjectStackCard = ({ project, index, total, progress }: ProjectStackCardProps) => {
+  const { data: cmsPage } = fetchPage("lang")
+  const f = useFields(cmsPage)
+  useVunoraEditScope(cmsPage, "src/components/organisms/project-stack-card.tsx")
 	const { t, pick, langParam } = useI18n()
 	const linkProps = { to: "/{-$lang}/projects/$slug", params: { lang: langParam, slug: project.slug }, viewTransition: true } as const
 
@@ -117,7 +121,7 @@ export const ProjectStackCard = ({ project, index, total, progress }: ProjectSta
 							<span>{project.ongoing ? t("project.ongoing") : project.year}</span>
 						</MonoLabel>
 						<MonoLabel className="mt-6" style={{ color: project.accent }}>{pick(project.kind)}</MonoLabel>
-						<Link {...linkProps} className="mt-2 block" data-cursor={t("cursor.view")}>
+						<Link {...linkProps} className="mt-2 block" data-cursor={f.project_stack_card_cursor_view_1 ?? t("cursor.view")}>
 							<h3 className={titleClassName} style={{ viewTransitionName: `title-${project.slug}` }}>{pick(project.title)}</h3>
 						</Link>
 					</div>
@@ -129,7 +133,7 @@ export const ProjectStackCard = ({ project, index, total, progress }: ProjectSta
 					<div className={footerClassName}>
 						<TagList items={project.stack} size="sm" className={tagsClassName} />
 						<Link {...linkProps} className={caseStudyClassName}>
-							<span>{t("project.caseStudy")}</span>
+							<span>{f.project_stack_card_project_case_study_1 ?? t("project.caseStudy")}</span>
 							<ArrowBadge className="size-9 text-[#1a1a1a]" style={{ background: project.accent }} />
 						</Link>
 					</div>
@@ -137,7 +141,7 @@ export const ProjectStackCard = ({ project, index, total, progress }: ProjectSta
 
 				<Link
 					{...linkProps}
-					data-cursor={t("cursor.view")}
+					data-cursor={f.project_stack_card_cursor_view_2 ?? t("cursor.view")}
 					className={visualClassName}
 					style={{ background: `radial-gradient(120% 90% at 70% 100%, ${project.accent}40, transparent 60%)` }}
 					tabIndex={-1}

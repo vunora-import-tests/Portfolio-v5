@@ -448,11 +448,27 @@ type FieldProxy = {
   [k: string]: string | undefined
   // This site's field names, so a read such as `f.heading_1` type-checks where the
   // site's tsconfig sets noPropertyAccessFromIndexSignature.
-  filter_tabs_filtertabs_less_label_1?: string
+  eyebrow_index_1?: string
+  hero_actions_text_1?: string
+  hero_actions_text_2?: string
+  hero_actions_text_3?: string
+  hero_portrait_text_1?: string
   not_found_terminal_hint_1?: string
   project_row_cursor_view_1?: string
+  project_stack_card_cursor_view_1?: string
+  project_stack_card_cursor_view_2?: string
+  project_stack_card_project_case_study_1?: string
+  skills_section_text_1?: string
+  skills_section_text_2?: string
+  skills_section_text_3?: string
+  skills_section_text_4?: string
+  skills_section_text_5?: string
+  skills_section_text_6?: string
+  skills_section_text_7?: string
+  skills_section_text_8?: string
   text_1?: string
   text_2?: string
+  timeline_item_journey_today_1?: string
   windowbar_title_1?: string
 }
 
@@ -3493,3 +3509,245 @@ export async function vunoraInjectOrganization(): Promise<void> {
 }
 
 if (typeof window !== 'undefined') void vunoraInjectOrganization()
+
+// ── hreflang links (K1741) ───────────────────────────────────────────────
+// How this site's addresses carry the language, read by the Vunora import
+// (vite-locale-hook). A page with an address in two or more of these languages
+// tells search engines each of its other languages, plus x-default.
+const VUNORA_HREFLANG_PATTERN: {
+  locales: string[]
+  defaultLocale: string
+  segments: Record<string, string>
+  prefixDefault: boolean
+} = {"locales":["fr","en"],"defaultLocale":"fr","segments":{"fr":"fr","en":"en"},"prefixDefault":false}
+
+export type VunoraHreflangLink = { hreflang: string; href: string }
+
+/**
+ * One link per language this page has an address in, then x-default at the
+ * default language. Empty when the page has fewer than two languages, when it
+ * has no default-language address for x-default to point at, or when this
+ * site's own origin is unknown (a relative hreflang is ignored by search
+ * engines, and one on a preview host is worse).
+ */
+export function vunoraHreflangLinks(
+  doc: { slug?: string | null; localeUrls?: unknown } | null,
+): VunoraHreflangLink[] {
+  if (!doc) return []
+  const urls = doc.localeUrls
+  if (!urls || typeof urls !== 'object' || Array.isArray(urls)) return []
+  const p = VUNORA_HREFLANG_PATTERN
+  const keys = Object.keys(urls as Record<string, unknown>)
+  const has = p.locales.filter((locale) =>
+    keys.some(
+      (key) =>
+        key.toLowerCase() === locale.toLowerCase() &&
+        typeof (urls as Record<string, unknown>)[key] === 'string',
+    ),
+  )
+  if (has.length < 2 || has[0] !== p.defaultLocale) return []
+  const self = vunoraSelfPath(doc as VunoraHeadDoc)
+  const tail = self === '/' ? '' : self
+  const links: VunoraHreflangLink[] = []
+  for (const locale of has) {
+    const prefixed = locale !== p.defaultLocale || p.prefixDefault
+    const href = vunoraSiteUrl(prefixed ? '/' + (p.segments[locale] ?? locale) + tail : tail || '/')
+    if (!href) return []
+    links.push({ hreflang: locale, href })
+  }
+  links.push({ hreflang: 'x-default', href: links[0]!.href })
+  return links
+}
+
+/**
+ * The page slug an address belongs to: the language segment taken off the
+ * front, and `/` read as `home`. Null for an address that cannot be read.
+ */
+export function vunoraHreflangSlugForPath(pathname: string): string | null {
+  const p = VUNORA_HREFLANG_PATTERN
+  const path = String(pathname || '/').split(/[?#]/)[0] ?? '/'
+  const parts = path.split('/').filter((part) => part !== '')
+  const first = parts[0]
+  if (first !== undefined && p.locales.some((l) => (p.segments[l] ?? l).toLowerCase() === first.toLowerCase())) {
+    parts.shift()
+  }
+  let slug = ''
+  try {
+    slug = parts.map((part) => decodeURIComponent(part)).join('/')
+  } catch {
+    return null
+  }
+  // A route pattern (a Pages Router page served before its address is known) names no page.
+  if (slug.includes('[')) return null
+  return slug === '' ? 'home' : slug
+}
+
+const VUNORA_HREFLANG_ATTR = 'data-vunora-hreflang'
+
+/** Replaces the hreflang links in the head with this page's. Null clears them. */
+export function vunoraApplyHreflang(
+  doc: { slug?: string | null; localeUrls?: unknown } | null,
+): void {
+  if (typeof document === 'undefined') return
+  document.head.querySelectorAll('link[' + VUNORA_HREFLANG_ATTR + ']').forEach((el) => {
+    if (el.parentNode) el.parentNode.removeChild(el)
+  })
+  // The route's own links win: drop any the site-wide mount wrote first.
+  vunoraClearPageHreflang()
+  for (const link of vunoraHreflangLinks(doc)) {
+    const el = document.createElement('link')
+    el.setAttribute('rel', 'alternate')
+    el.setAttribute('hreflang', link.hreflang)
+    el.setAttribute('href', link.href)
+    el.setAttribute(VUNORA_HREFLANG_ATTR, '')
+    document.head.appendChild(el)
+  }
+}
+
+// ── The page read for hreflang links on pages the site's own files draw (K1741) ──
+type VunoraHreflangDoc = { slug?: string | null; localeUrls?: unknown } | null
+type VunoraHreflangRead = { at: number; read: Promise<VunoraHreflangDoc>; done: boolean; doc: VunoraHreflangDoc }
+const vunoraHreflangDocs = new Map<string, VunoraHreflangRead>()
+const VUNORA_HREFLANG_READ_MS = 60_000
+
+/** The read for this slug, started once a minute at most. Null on no page or a failed read. */
+function vunoraHreflangRead(slug: string): VunoraHreflangRead {
+  const known = vunoraHreflangDocs.get(slug)
+  if (known && Date.now() - known.at < VUNORA_HREFLANG_READ_MS) return known
+  const entry: VunoraHreflangRead = { at: Date.now(), read: Promise.resolve(null), done: false, doc: null }
+  entry.read = (async (): Promise<VunoraHreflangDoc> => {
+    let doc: VunoraHreflangDoc = null
+    if (API_URL && WEBSITE_ID && VUNORA_KEY) {
+      try {
+        const res = await vunoraFetch(
+          `${API_URL}/api/pages?where[slug][equals]=${encodeURIComponent(slug)}` +
+            `&where[website][equals]=${encodeURIComponent(String(WEBSITE_ID))}&limit=1&depth=0`,
+          { headers: { Accept: 'application/json', 'x-vunora-key': VUNORA_KEY } },
+        )
+        if (res.ok) {
+          const json = (await res.json()) as { docs?: VunoraHreflangDoc[] }
+          doc = Array.isArray(json?.docs) ? (json.docs[0] ?? null) : null
+        } else if (vunoraHreflangDocs.get(slug) === entry) {
+          vunoraHreflangDocs.delete(slug)
+        }
+      } catch {
+        if (vunoraHreflangDocs.get(slug) === entry) vunoraHreflangDocs.delete(slug)
+      }
+    }
+    entry.doc = doc
+    entry.done = true
+    return doc
+  })()
+  vunoraHreflangDocs.set(slug, entry)
+  return entry
+}
+
+/** The page's slug and language addresses. Null on no page or a failed read. */
+function vunoraHreflangDoc(slug: string): Promise<VunoraHreflangDoc> {
+  return vunoraHreflangRead(slug).read
+}
+
+// ── hreflang links on pages the site's own files draw (K1741) ───────────
+const VUNORA_HREFLANG_PAGE_ATTR = 'data-vunora-hreflang-page'
+
+/** Removes the links the site-wide mount wrote. */
+export function vunoraClearPageHreflang(): void {
+  if (typeof document === 'undefined' || !document.head) return
+  document.head.querySelectorAll('link[' + VUNORA_HREFLANG_PAGE_ATTR + ']').forEach((el) => {
+    if (el.parentNode) el.parentNode.removeChild(el)
+  })
+}
+
+let vunoraHreflangTurn = 0
+
+/**
+ * Writes the hreflang links of the page at `pathname` into the live head,
+ * replacing the ones this mount wrote before. Writes nothing when the head
+ * already holds an hreflang link this mount did not write: the catch-all's
+ * own, or the site's.
+ */
+export async function vunoraApplyPageHreflang(pathname: string): Promise<void> {
+  if (typeof document === 'undefined' || !document.head) return
+  const turn = ++vunoraHreflangTurn
+  vunoraClearPageHreflang()
+  const slug = vunoraHreflangSlugForPath(pathname)
+  if (!slug) return
+  const doc = await vunoraHreflangDoc(slug)
+  // Let the router finish drawing the new page's head before looking at it.
+  await new Promise<void>((resolve) => setTimeout(resolve, 0))
+  if (turn !== vunoraHreflangTurn || !document.head) return
+  if (document.head.querySelector('link[rel="alternate"][hreflang]:not([' + VUNORA_HREFLANG_PAGE_ATTR + '])')) return
+  for (const link of vunoraHreflangLinks(doc)) {
+    const el = document.createElement('link')
+    el.setAttribute('rel', 'alternate')
+    el.setAttribute('hreflang', link.hreflang)
+    el.setAttribute('href', link.href)
+    el.setAttribute(VUNORA_HREFLANG_PAGE_ATTR, '')
+    document.head.appendChild(el)
+  }
+}
+
+let vunoraPageHreflangBooted = false
+
+/** Writes the links for this address now, and again after every client-side move. Once per page load. */
+export function vunoraBootPageHreflang(): void {
+  if (typeof window === 'undefined' || vunoraPageHreflangBooted) return
+  vunoraPageHreflangBooted = true
+  let lastPath = window.location.pathname
+  const moved = (): void => {
+    if (window.location.pathname === lastPath) return
+    lastPath = window.location.pathname
+    void vunoraApplyPageHreflang(lastPath)
+  }
+  const history = window.history
+  if (history) {
+    const push = history.pushState
+    const replace = history.replaceState
+    history.pushState = function (this: History, ...args: Parameters<History['pushState']>) {
+      const r = push.apply(this, args)
+      moved()
+      return r
+    }
+    history.replaceState = function (this: History, ...args: Parameters<History['replaceState']>) {
+      const r = replace.apply(this, args)
+      moved()
+      return r
+    }
+  }
+  window.addEventListener('popstate', moved)
+  void vunoraApplyPageHreflang(lastPath)
+}
+
+if (typeof window !== 'undefined') vunoraBootPageHreflang()
+
+// The site's languages as Vunora stores them, and the map from what an i18n
+// library reports (en-US, pt_BR, an i18next instance) to one of them.
+const VUNORA_LOCALES: readonly string[] = ["fr","en"]
+const VUNORA_DEFAULT_LOCALE: string = "fr"
+// A language the site renders from resources of its own that Vunora does not
+// store (a hidden one): every Vunora read answers with nothing for it.
+const VUNORA_OWN_LANGUAGE: string = "x-own"
+export function vunoraLocale(
+  source: string | { resolvedLanguage?: string; language?: string } | null | undefined,
+): string {
+  const tag = typeof source === 'string' ? source : (source?.resolvedLanguage ?? source?.language)
+  if (!tag) return VUNORA_DEFAULT_LOCALE
+  const want = tag.replace(/_/g, '-').toLowerCase()
+  const language = want.split('-')[0]
+  return (
+    VUNORA_LOCALES.find((code) => code.toLowerCase() === want) ??
+    VUNORA_LOCALES.find((code) => code.toLowerCase() === language) ??
+    VUNORA_LOCALES.find((code) => code.toLowerCase().split('-')[0] === language) ??
+    // i18next's cimode and dev are its own debug languages, not the site's.
+    (typeof source === 'object' && source?.resolvedLanguage && want !== 'cimode' && want !== 'dev'
+      ? VUNORA_OWN_LANGUAGE
+      : VUNORA_DEFAULT_LOCALE)
+  )
+}
+
+// Fields each page or shared block shows in the default language in every
+// language (a literal in its code). A language with no row of its own for one
+// reads the default language's row, so an edit there reaches it.
+vunoraFollowDefault.locale = "fr"
+vunoraFollowDefault.pages = {}
+vunoraFollowDefault.blocks = {"6510a19e5011223f":["eyebrow_index_1"],"a6dc556b4c978e2f":["text_1"],"f8aeedd00f18e24f":["text_1","text_2","windowbar_title_1"]}

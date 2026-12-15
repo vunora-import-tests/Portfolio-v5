@@ -11,11 +11,14 @@ import { home } from "#/content/home"
 import { journey } from "#/content/journey"
 import { cn } from "#/lib/cn"
 import { useI18n } from "#/providers/i18n-provider"
+import { fetchSharedBlock, useSharedFields } from "../../lib/vunora"
 
 const LINE_CLASS_NAME = "absolute top-2 bottom-2 left-[7px] w-px"
 
 /** Journey timeline; the line fills on scroll. */
 export const JourneySection = () => {
+  const sb = fetchSharedBlock("6510a19e5011223f")
+  const f = useSharedFields(sb.data)
 	const { pick } = useI18n()
 	const listRef = useRef<HTMLOListElement>(null)
 	const { scrollYProgress } = useScroll({ target: listRef, offset: [ "start 0.7", "end 0.6" ] })
@@ -28,7 +31,7 @@ export const JourneySection = () => {
 				<div className="lg:col-span-5">
 					<div className="lg:sticky lg:top-32">
 						<Reveal>
-							<Eyebrow index="04">{pick(label)}</Eyebrow>
+							<Eyebrow index={f.eyebrow_index_1 ?? '04'}>{pick(label)}</Eyebrow>
 						</Reveal>
 						<SectionTitle
 							first={pick(title.first)}

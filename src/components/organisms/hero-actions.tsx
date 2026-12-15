@@ -8,6 +8,7 @@ import { useGoToSection } from "#/hooks/use-go-to-section"
 import { cn } from "#/lib/cn"
 import { EASE } from "#/lib/motion"
 import { useI18n } from "#/providers/i18n-provider"
+import { fetchPage, useFields, useVunoraEditScope } from "../../lib/vunora"
 
 type HeroActionsProps = {
 	play: boolean
@@ -15,6 +16,9 @@ type HeroActionsProps = {
 
 /** Hero bottom: tagline and CTA buttons. */
 export const HeroActions = ({ play }: HeroActionsProps) => {
+  const { data: cmsPage } = fetchPage("lang")
+  const f = useFields(cmsPage)
+  useVunoraEditScope(cmsPage, "src/components/organisms/hero-actions.tsx")
 	const goTo = useGoToSection()
 	const { pick } = useI18n()
 
@@ -44,18 +48,18 @@ export const HeroActions = ({ play }: HeroActionsProps) => {
 			transition={{ duration: 1, ease: EASE, delay: 0.7 }}
 		>
 			<p className={introClassName}>
-				<HighlightedText text={pick(home.hero.intro)} />
+				<HighlightedText text={f.hero_actions_text_1 ?? pick(home.hero.intro)} />
 			</p>
 			<div className="flex flex-wrap items-center gap-3">
 				<Magnetic>
 					<button type="button" onClick={() => goTo("projects")} className={primaryClassName}>
-						<span>{pick(home.hero.primaryCta)}</span>
+						<span>{f.hero_actions_text_2 ?? pick(home.hero.primaryCta)}</span>
 						<ArrowBadge className="bg-[#1a1a1a] text-coral" />
 					</button>
 				</Magnetic>
 				<Magnetic>
 					<button type="button" onClick={() => goTo("contact")} className={secondaryClassName}>
-						<span>{pick(home.hero.secondaryCta)}</span>
+						<span>{f.hero_actions_text_3 ?? pick(home.hero.secondaryCta)}</span>
 					</button>
 				</Magnetic>
 			</div>

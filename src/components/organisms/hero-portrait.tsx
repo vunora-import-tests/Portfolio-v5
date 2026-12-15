@@ -10,6 +10,7 @@ import { fullName, profile } from "#/content/profile"
 import { cn } from "#/lib/cn"
 import { EASE_IN_OUT } from "#/lib/motion"
 import { useI18n } from "#/providers/i18n-provider"
+import { fetchPage, useFields, useVunoraEditScope } from "../../lib/vunora"
 
 const HIDDEN: TargetAndTransition = { clipPath: "inset(100% 0% 0% 0% round 28px)", scale: 1.08, rotate: 0 }
 
@@ -25,6 +26,9 @@ type HeroPortraitProps = {
 
 /** Hero photo: curtain reveal, tilt, rotating badge. */
 export const HeroPortrait = ({ play, y }: HeroPortraitProps) => {
+  const { data: cmsPage } = fetchPage("lang")
+  const f = useFields(cmsPage)
+  useVunoraEditScope(cmsPage, "src/components/organisms/hero-portrait.tsx")
 	const { pick } = useI18n()
 	const [ revealed, setRevealed ] = useState(false)
 	const revealTarget = revealed ? UNCLIPPED : REVEALED
@@ -50,7 +54,7 @@ export const HeroPortrait = ({ play, y }: HeroPortraitProps) => {
 					<Portrait name={fullName} title={`${pick(profile.jobTitle)} @ ${profile.company}`} />
 				</Tilt>
 			</motion.div>
-			<RotatingBadge play={play} text={pick(home.hero.badge)} className="absolute -top-8 -left-8 z-10" />
+			<RotatingBadge play={play} text={f.hero_portrait_text_1 ?? pick(home.hero.badge)} className="absolute -top-8 -left-8 z-10" />
 		</motion.div>
 	)
 }

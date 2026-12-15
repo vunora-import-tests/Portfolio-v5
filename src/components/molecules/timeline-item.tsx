@@ -4,6 +4,7 @@ import { Reveal } from "#/components/motion/reveal"
 import { cn } from "#/lib/cn"
 import { useI18n } from "#/providers/i18n-provider"
 import type { JourneyStep } from "#/schemas/journey"
+import { fetchPage, useFields, useVunoraEditScope } from "../../lib/vunora"
 
 type TimelineItemProps = {
 	step: JourneyStep
@@ -13,6 +14,9 @@ type TimelineItemProps = {
 
 /** Journey timeline step. */
 export const TimelineItem = ({ step, index }: TimelineItemProps) => {
+  const { data: cmsPage } = fetchPage("lang")
+  const f = useFields(cmsPage)
+  useVunoraEditScope(cmsPage, "src/components/molecules/timeline-item.tsx")
 	const { t, pick } = useI18n()
 
 	const dotClassName = cn(
@@ -43,7 +47,7 @@ export const TimelineItem = ({ step, index }: TimelineItemProps) => {
 			/>
 			<Reveal delay={0.05 * (index % 2)}>
 				<p className={metaClassName}>
-					<span className="font-medium text-fg">{step.year ?? t("journey.today")}</span>
+					<span className="font-medium text-fg">{f.timeline_item_journey_today_1 ?? step.year ?? t("journey.today")}</span>
 					{step.age && <span className="text-muted">{`· ${t("journey.age", { age: step.age })}`}</span>}
 				</p>
 				<h3 className={titleClassName}>{pick(step.title)}</h3>

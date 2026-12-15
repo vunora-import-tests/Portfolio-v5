@@ -20,12 +20,16 @@ import { home } from "#/content/home"
 import { skills } from "#/content/skills"
 import { cn } from "#/lib/cn"
 import { useI18n } from "#/providers/i18n-provider"
+import { fetchPage, useFields, useVunoraEditScope } from "../../lib/vunora"
 
 /** Thinner than the default 2. */
 const ICON_STROKE = 1.75
 
 /** Toolbox bento grid, one animation per card. */
 export const SkillsSection = () => {
+  const { data: cmsPage } = fetchPage("lang")
+  const f = useFields(cmsPage)
+  useVunoraEditScope(cmsPage, "src/components/sections/skills-section.tsx")
 	const { pick } = useI18n()
 	const { languages, backend, frontend, devops, workStyle } = skills
 
@@ -45,9 +49,9 @@ export const SkillsSection = () => {
 			<Container>
 				<div className="mb-16">
 					<Reveal>
-						<Eyebrow index="03">{pick(home.skills.label)}</Eyebrow>
+						<Eyebrow index="03">{f.skills_section_text_1 ?? pick(home.skills.label)}</Eyebrow>
 					</Reveal>
-					<SectionTitle first={pick(home.skills.title.first)} second={pick(home.skills.title.second)} className="mt-6" />
+					<SectionTitle first={f.skills_section_text_2 ?? pick(home.skills.title.first)} second={f.skills_section_text_3 ?? pick(home.skills.title.second)} className="mt-6" />
 				</div>
 
 				<div className={gridClassName}>
@@ -55,7 +59,7 @@ export const SkillsSection = () => {
 
 					<SkillCard
 						icon={<CodeIcon strokeWidth={ICON_STROKE} />}
-						title={pick(languages.title)}
+						title={f.skills_section_text_4 ?? pick(languages.title)}
 						count={languages.items.length}
 						showcase={<CodeTypewriter snippets={languages.snippets} />}
 						delay={0.05}
@@ -66,7 +70,7 @@ export const SkillsSection = () => {
 
 					<SkillCard
 						icon={<ServerIcon strokeWidth={ICON_STROKE} />}
-						title={pick(backend.title)}
+						title={f.skills_section_text_5 ?? pick(backend.title)}
 						count={backend.items.length}
 						showcase={<RequestLog requests={backend.requests} />}
 						delay={0.1}
@@ -77,7 +81,7 @@ export const SkillsSection = () => {
 
 					<SkillCard
 						icon={<LayoutIcon strokeWidth={ICON_STROKE} />}
-						title={pick(frontend.title)}
+						title={f.skills_section_text_6 ?? pick(frontend.title)}
 						count={frontend.items.length}
 						showcase={<WireframeShuffle swatches={frontend.swatches} />}
 						className="md:col-span-2 lg:col-span-4"
@@ -87,7 +91,7 @@ export const SkillsSection = () => {
 
 					<SkillCard
 						icon={<ShipIcon strokeWidth={ICON_STROKE} />}
-						title={pick(devops.title)}
+						title={f.skills_section_text_7 ?? pick(devops.title)}
 						count={devops.items.length}
 						showcase={<PipelineRun steps={devops.pipeline} />}
 						delay={0.05}
@@ -98,7 +102,7 @@ export const SkillsSection = () => {
 
 					<SkillCard
 						icon={<SparkIcon strokeWidth={ICON_STROKE} />}
-						title={pick(workStyle.title)}
+						title={f.skills_section_text_8 ?? pick(workStyle.title)}
 						delay={0.1}
 						className="md:col-span-2 lg:col-span-4"
 					>

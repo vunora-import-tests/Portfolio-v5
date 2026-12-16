@@ -449,26 +449,14 @@ type FieldProxy = {
   // This site's field names, so a read such as `f.heading_1` type-checks where the
   // site's tsconfig sets noPropertyAccessFromIndexSignature.
   eyebrow_index_1?: string
-  hero_actions_text_1?: string
-  hero_actions_text_2?: string
-  hero_actions_text_3?: string
-  hero_portrait_text_1?: string
   not_found_terminal_hint_1?: string
   project_row_cursor_view_1?: string
   project_stack_card_cursor_view_1?: string
   project_stack_card_cursor_view_2?: string
   project_stack_card_project_case_study_1?: string
-  skills_section_text_1?: string
-  skills_section_text_2?: string
-  skills_section_text_3?: string
-  skills_section_text_4?: string
-  skills_section_text_5?: string
-  skills_section_text_6?: string
-  skills_section_text_7?: string
-  skills_section_text_8?: string
   text_1?: string
   text_2?: string
-  timeline_item_journey_today_1?: string
+  text_3?: string
   windowbar_title_1?: string
 }
 

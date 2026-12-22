@@ -22,7 +22,7 @@
 	"common.email": { "fr": "E-mail", "en": "Email" },
 	"common.openToWork": { "fr": "Ouvert aux missions freelance", "en": "Open to freelance work" },
 	"common.copied": { "fr": "Copié !", "en": "Copied!" },
-	"cursor.view": { "fr": "Voir", "en": "View (Walk two repo)" },
+	"cursor.view": { "fr": "Voir", "en": "View" },
 	"cursor.next": { "fr": "Suivant", "en": "Next" },
 	"footer.tagline": { "fr": "Parlons de votre [projet].", "en": "Let's talk about your [project]." },
 	"footer.sections": { "fr": "Sections", "en": "Sections" },

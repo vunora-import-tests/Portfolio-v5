@@ -38,7 +38,7 @@
 	"project.backToProjects": { "fr": "Tous les projets", "en": "All projects" },
 	"project.about": { "fr": "Le projet", "en": "The project" },
 	"project.stack": { "fr": "Stack", "en": "Stack" },
-	"project.caseStudy": { "fr": "Voir le projet", "en": "View project (Walk two repo)" },
+	"project.caseStudy": { "fr": "Voir le projet", "en": "View project" },
 	"project.ongoing": { "fr": "En cours", "en": "In progress" },
 	"project.next": { "fr": "Projet suivant", "en": "Next project" },
 	"project.videoLabel": { "fr": "Démo vidéo : {title}", "en": "Video demo: {title}" },

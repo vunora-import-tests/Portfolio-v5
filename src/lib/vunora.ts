@@ -6,7 +6,7 @@
 const BAKED_API_URL = "https://vunora-app-732451081678.us-east4.run.app"
 const BAKED_WEBSITE_ID = "180"
 const BAKED_PUBLISHABLE_KEY = "vnr_pk_e49990a04f20546b7f0275f4bbf057f633f61fdf1813dad4"
-const BAKED_SITE_URL = null
+const BAKED_SITE_URL = "https://it-tss-portfolio-v5.vercel.app"
 const BAKED_CONSENT = null
 export const vunoraConsentSignal = (): string | null => BAKED_CONSENT
 const VUNORA_ENV = (import.meta as { env?: Record<string, string | undefined> }).env ?? {}
@@ -467,6 +467,7 @@ type FieldProxy = {
   hero_actions_text_1?: string
   hero_actions_text_2?: string
   hero_actions_text_3?: string
+  hero_portrait_profile_company_1?: string
   hero_portrait_text_1?: string
   not_found_terminal_hint_1?: string
   project_row_cursor_view_1?: string
@@ -481,7 +482,6 @@ type FieldProxy = {
   skills_section_text_6?: string
   skills_section_text_7?: string
   skills_section_text_8?: string
-  skills_section_text_9?: string
   text_1?: string
   text_2?: string
   text_3?: string
@@ -3908,5 +3908,5 @@ export function vunoraLocale(
 // language (a literal in its code). A language with no row of its own for one
 // reads the default language's row, so an edit there reaches it.
 vunoraFollowDefault.locale = "fr"
-vunoraFollowDefault.pages = {"home":["skills_section_text_9"]}
+vunoraFollowDefault.pages = {}
 vunoraFollowDefault.blocks = {"6510a19e5011223f":["eyebrow_index_1"],"a6dc556b4c978e2f":["text_1"],"f8aeedd00f18e24f":["text_1","text_2","windowbar_title_1"]}

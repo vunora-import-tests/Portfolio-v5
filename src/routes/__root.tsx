@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, localeFromPath } from "#/lib/i18n"
 import { AppProviders } from "#/providers/app-providers"
 import { notFoundMeta } from "#/seo/page-meta"
 import stylesUrl from "#/styles.css?url"
+import { loadBlocks } from "../lib/vunora"
 
 /** Poppins and JetBrains Mono. */
 const FONTS_URL = "https://fonts.googleapis.com/css2?"
@@ -65,6 +66,7 @@ const RootLayout = () => {
 
 /** Root route. Page-specific tags come from each page's `PageHead`. */
 export const Route = createRootRoute({
+	loader: () => loadBlocks(["a6dc556b4c978e2f", "f8aeedd00f18e24f"]),
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },

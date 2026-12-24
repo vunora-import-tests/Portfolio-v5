@@ -371,6 +371,23 @@ var __VUNORA_DRAFT_UNPAINTED_MAX = 100
 var __VUNORA_DRAFT_DOCUMENTS_MAX = 500
 var __VUNORA_PAINT_COLLECTIONS = ['pages', 'shared-blocks', 'posts']
 
+var __vunoraEarlierWords: { [k: string]: string[] } = {}
+
+function __vunoraRegisterEarlierWords(docEntry: any) {
+  var earlier = docEntry.earlier
+  if (!earlier || typeof earlier !== 'object') return
+  for (var name in earlier) {
+    if (!Object.prototype.hasOwnProperty.call(earlier, name)) continue
+    if (name === __VUNORA_POST_BODY_FIELD || !Array.isArray(earlier[name])) continue
+    var words: string[] = []
+    for (var i = 0; i < earlier[name].length; i++) {
+      var w = earlier[name][i]
+      if (typeof w === 'string' && w.length <= 10000 && __vunoraNorm(w).length >= 3) words.push(w)
+    }
+    if (words.length) __vunoraEarlierWords[docEntry.collection + ':' + String(docEntry.documentId) + ':' + name] = words
+  }
+}
+
 function __vunoraRegisterSessionDocuments(documents: any[]) {
   var accepted: Array<{ collection: string; docId: string; fieldName: string; value: string }> = []
   if (typeof window === 'undefined') return accepted
@@ -391,6 +408,7 @@ function __vunoraRegisterSessionDocuments(documents: any[]) {
         typeof docEntry.path === 'string' && docEntry.path.charAt(0) === '/' && __vunoraNormPath(docEntry.path) === __vunoraNormPath()
       if (!pathMatches && !(postDocs && Object.prototype.hasOwnProperty.call(postDocs, docEntry.documentId))) continue
     }
+    __vunoraRegisterEarlierWords(docEntry)
     for (var name in docEntry.fields) {
       if (!Object.prototype.hasOwnProperty.call(docEntry.fields, name)) continue
       if (name === __VUNORA_POST_BODY_FIELD) continue
@@ -456,6 +474,26 @@ function __vunoraPostDraftFieldsApplied(messageId: string, painted: number, offe
   __vunoraPost(out, __VUNORA_DRAFT_FIELDS_APPLIED_TYPE, fields)
 }
 
+function __vunoraSetWords(el: any, value: string, tag?: string) {
+  var shown = el.textContent || ''
+  if (shown === value) return
+  if (value && shown.trim() === value) return
+  var texts = 0
+  var words: any[] = []
+  var empty: any[] = []
+  for (var i = 0; i < el.childNodes.length; i++) {
+    var node = el.childNodes[i]
+    if (node.nodeType !== 3) continue
+    texts++
+    if ((node.nodeValue || '').trim()) words.push(node)
+    else if (!node.nodeValue) empty.push(node)
+  }
+  var target = words.length === 1 ? words[0] : words.length === 0 && empty.length === 1 ? empty[0] : null
+  if (words.length > 1 && tag) target = __vunoraFieldTextNode(el, tag)
+  if (target && texts > 1 && !el.childElementCount) target.nodeValue = value
+  else el.textContent = value
+}
+
 function __vunoraPaintFieldValue(collection: string, docId: string, fieldName: string, value: string) {
   if (typeof document === 'undefined') return 0
   if (collection === 'posts' && fieldName === __VUNORA_POST_BODY_FIELD) return __vunoraPaintPostBody(docId, value, false)
@@ -490,7 +528,7 @@ function __vunoraPaintFieldValue(collection: string, docId: string, fieldName: s
     if (!pel || pel.getAttribute('data-vunora-editing') === '1') continue
     if (!__vunoraInBody(pel)) continue
     if (__vunoraPaintsWhole(pel, tag)) {
-      if (pel.textContent !== value) pel.textContent = value
+      __vunoraSetWords(pel, value, tag)
       painted++
       continue
     }
@@ -587,7 +625,39 @@ function __vunoraClaimTextNodes(el: Element, tag: string) {
     }
     if (!claimed) open = true
   }
-  if (open) __vunoraClaimTextNodesByPlace(nodes, fields)
+  if (!open) return
+  __vunoraClaimTextNodesByPlace(nodes, fields)
+  __vunoraClaimTextNodesByEarlierWords(nodes, fields)
+}
+
+function __vunoraClaimTextNodesByEarlierWords(nodes: any[], fields: Array<{ tag: string }>) {
+  var claims: Array<{ tag: string; at: number }> = []
+  for (var f = 0; f < fields.length; f++) {
+    var tag = (fields[f] as { tag: string }).tag
+    var claimed = false
+    for (var n = 0; n < nodes.length; n++) {
+      if (nodes[n].__vunoraFieldTag === tag) { claimed = true; break }
+    }
+    var words = claimed ? [] : __vunoraEarlierWords[tag] || []
+    for (var i = 0; i < words.length; i++) {
+      var want = __vunoraNorm(words[i])
+      var found: number[] = []
+      for (var m = 0; m < nodes.length; m++) {
+        if (!nodes[m].__vunoraFieldTag && __vunoraNorm(nodes[m].nodeValue || '') === want) found.push(m)
+      }
+      if (found.length === 0) continue
+      if (found.length === 1) claims.push({ tag: tag, at: found[0] as number })
+      break
+    }
+  }
+  for (var c = 0; c < claims.length; c++) {
+    var claim = claims[c] as { tag: string; at: number }
+    var rival = false
+    for (var r = 0; r < claims.length; r++) {
+      if (r !== c && (claims[r] as { at: number }).at === claim.at) { rival = true; break }
+    }
+    if (!rival) nodes[claim.at].__vunoraFieldTag = claim.tag
+  }
 }
 
 function __vunoraClaimTextNodesByPlace(nodes: any[], all: Array<{ tag: string; order: number }>) {
@@ -1181,11 +1251,13 @@ function __vunoraRunFieldMatch() {
   }
   var matched = 0
   var anchorTagged: Element[] = []
+  var placed: { [k: string]: boolean } = {}
   for (var c = 0; c < candidates.length; c++) {
     var cand = candidates[c]
     if (!cand) continue
     if (cand.elAnchor && __vunoraMatchAnchored(cand, anchorTagged)) {
       matched++
+      placed[cand.tag] = true
       continue
     }
     if (cand.value.length < 3) continue
@@ -1228,10 +1300,89 @@ function __vunoraRunFieldMatch() {
         if (!containsAnother && __vunoraTryTagElement(lm, cand, byTag, anchorTagged)) hit = true
       }
     }
-    if (hit) matched++
+    if (hit) {
+      matched++
+      placed[cand.tag] = true
+    }
+  }
+  var late = __vunoraMatchEarlierWords(placed)
+  for (var l = 0; l < late.length; l++) {
+    if (byTag[late[l] as string]) matched++
   }
   window.__vunoraFieldMatch = { matched: matched, total: candidates.length }
   __vunoraPostFieldMatchReport(matched, candidates.length)
+}
+
+function __vunoraMatchEarlierWords(placed: { [k: string]: boolean }) {
+  var out: string[] = []
+  var tags: string[] = []
+  var shown: { [k: string]: Element[] } = Object.create(null)
+  for (var tag in __vunoraEarlierWords) {
+    if (placed[tag] || !__vunoraNeedsPlace(tag)) continue
+    tags.push(tag)
+    var own = __vunoraEarlierWords[tag] || []
+    for (var o = 0; o < own.length; o++) shown[__vunoraNorm(own[o])] = []
+  }
+  if (tags.length === 0) return out
+  var all = document.body.getElementsByTagName('*')
+  for (var a = 0; a < all.length; a++) {
+    var el = all[a]
+    if (!el) continue
+    var keys: string[] = []
+    for (var n = 0; n < el.childNodes.length; n++) {
+      var node = el.childNodes[n]
+      if (node && node.nodeType === 3) keys.push(__vunoraNorm(node.nodeValue || ''))
+    }
+    if (keys.length > 1 && !el.childElementCount) {
+      var whole = __vunoraNorm(el.textContent || '')
+      if (keys.indexOf(whole) < 0) keys.push(whole)
+    }
+    for (var k = 0; k < keys.length; k++) {
+      var list = shown[keys[k] as string]
+      if (list && !__vunoraFieldMatchSkip(el)) list.push(el)
+    }
+  }
+  var claims: Array<{ tag: string; el: Element }> = []
+  for (var g = 0; g < tags.length; g++) {
+    var words = __vunoraEarlierWords[tags[g] as string] || []
+    for (var i = 0; i < words.length; i++) {
+      var hits = shown[__vunoraNorm(words[i])] || []
+      var free: Element[] = []
+      for (var h = 0; h < hits.length; h++) {
+        var hel = hits[h]
+        if (hel && !hel.getAttribute('data-vunora-field')) free.push(hel)
+      }
+      if (free.length === 0) continue
+      if (free.length === 1) claims.push({ tag: tags[g] as string, el: free[0] as Element })
+      break
+    }
+  }
+  for (var c = 0; c < claims.length; c++) {
+    var claim = claims[c] as { tag: string; el: Element }
+    var rival = false
+    for (var r = 0; r < claims.length; r++) {
+      if (r !== c && (claims[r] as { el: Element }).el === claim.el) { rival = true; break }
+    }
+    if (rival) continue
+    claim.el.setAttribute('data-vunora-field', claim.tag)
+    out.push(claim.tag)
+  }
+  return out
+}
+
+function __vunoraNeedsPlace(tag: string) {
+  var info = __vunoraParseFieldTag(tag)
+  if (!info || __vunoraStoredFieldValue(info.collection, info.docId, info.fieldName) === null) return false
+  var anchor = __vunoraLocatorAnchor(info.collection, info.docId, info.fieldName)
+  if (__vunoraIsAttrAnchor(anchor)) return false
+  try {
+    var esc = String(tag).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    if (document.querySelector('[data-vunora-field="' + esc + '"]')) return false
+    var elAnchor = anchor ? __vunoraElementAnchor(anchor) : null
+    return !elAnchor || !document.querySelector(__vunoraAnchorSelector(elAnchor))
+  } catch (e) {
+    return false
+  }
 }
 
 var __vunoraLastMatchReport: string | null = null
@@ -2339,7 +2490,7 @@ function __vunoraCanvasFlipText(el: any, anchor: string, value: string, unlock: 
     try { running.cancel() } catch (e) { /* noop */ }
   }
   var land = function () {
-    el.textContent = value
+    __vunoraSetWords(el, value)
     if (unlock) el.removeAttribute('data-vunora-compare-locked')
   }
   if (el.textContent === value) {
@@ -3283,7 +3434,7 @@ function initVunoraClickToEdit() {
           delete __vunoraCanvasFlips[data.anchor]
           try { inFlight.cancel() } catch (e) { /* noop */ }
         }
-        if (previewTextEl.textContent !== data.value) previewTextEl.textContent = data.value
+        __vunoraSetWords(previewTextEl, data.value)
         return
       }
       __vunoraCanvasFlipText(previewTextEl, data.anchor, data.value, previewSide === 'after')

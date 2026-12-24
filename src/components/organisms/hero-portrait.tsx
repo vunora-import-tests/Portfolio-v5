@@ -26,7 +26,7 @@ type HeroPortraitProps = {
 
 /** Hero photo: curtain reveal, tilt, rotating badge. */
 export const HeroPortrait = ({ play, y }: HeroPortraitProps) => {
-  const { data: cmsPage } = fetchPage("lang")
+  const { data: cmsPage } = fetchPage("home")
   const f = useFields(cmsPage)
   useVunoraEditScope(cmsPage, "src/components/organisms/hero-portrait.tsx")
 	const { pick } = useI18n()

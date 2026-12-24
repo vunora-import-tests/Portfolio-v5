@@ -23,7 +23,7 @@ type ProjectStackCardProps = {
 
 /** Sticky card, shrinks and darkens as the next one covers it. */
 export const ProjectStackCard = ({ project, index, total, progress }: ProjectStackCardProps) => {
-  const { data: cmsPage } = fetchPage("lang")
+  const { data: cmsPage } = fetchPage("home")
   const f = useFields(cmsPage)
   useVunoraEditScope(cmsPage, "src/components/organisms/project-stack-card.tsx")
 	const { t, pick, langParam } = useI18n()

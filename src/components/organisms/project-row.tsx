@@ -21,7 +21,7 @@ type ProjectRowProps = {
 
 /** Row of the projects archive. */
 export const ProjectRow = ({ project, number, order, hovered, onHoverChange }: ProjectRowProps) => {
-  const { data: cmsPage } = fetchPage("lang-projects")
+  const { data: cmsPage } = fetchPage("projects")
   const f = useFields(cmsPage)
   useVunoraEditScope(cmsPage, "src/components/organisms/project-row.tsx")
 	const { t, pick, langParam } = useI18n()

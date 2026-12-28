@@ -142,6 +142,40 @@ export type VunoraPostsOptions = {
 
 export type VunoraTerm = { slug: string; title: string; count: number }
 
+export async function redirectTargetFor(path: string): Promise<string | null> {
+  if (!API_URL || !WEBSITE_ID) return null
+  try {
+    const res = await vunoraFetch(
+      `${API_URL}/api/redirects?where[from][equals]=${encodeURIComponent(path)}&where[website][equals]=${encodeURIComponent(WEBSITE_ID)}&depth=1&limit=1`,
+      { headers: { Accept: 'application/json', ...(VUNORA_KEY ? { 'x-vunora-key': VUNORA_KEY } : {}) } },
+    )
+    if (!res.ok) return null
+    const json = (await res.json()) as {
+      docs?: Array<{
+        to?: {
+          url?: string | null
+          reference?: { relationTo?: string; value?: { slug?: string } | string | null } | null
+        } | null
+      }>
+    }
+    const to = json.docs?.[0]?.to
+    if (!to) return null
+    if (to.url) {
+      const target = to.url.trim()
+      const local = target.startsWith('/') && !target.startsWith('//') && !target.includes('\\')
+      const web = target.toLowerCase().startsWith('https://') || target.toLowerCase().startsWith('http://')
+      return (local || web) && target !== path ? target : null
+    }
+    const ref = to.reference
+    const value = ref?.value
+    const slug = value && typeof value === 'object' ? value.slug : undefined
+    if (!slug || ref?.relationTo !== 'pages') return null
+    return slug === 'home' ? '/' : '/' + slug
+  } catch {
+    return null
+  }
+}
+
 const VUNORA_MAX_POST_PAGES = 50
 
 function vunoraUsesFeedRoute(opts: VunoraPostsOptions): boolean {
@@ -305,9 +339,10 @@ export async function vunoraLoadPosts(
     const res = await vunoraFetch(vunoraPostsUrl(opts, opts.all ? page : undefined), { ...init, headers })
     if (!res.ok) return null
     const json = (await res.json()) as { docs?: VunoraPost[]; hasNextPage?: boolean }
-    if (!json.docs) return null
+    if (!Array.isArray(json.docs)) return null
     out.push(...json.docs)
     if (!json.hasNextPage) break
+    if (opts.all && page === pages) return null
   }
   return out
 }
@@ -449,12 +484,38 @@ type FieldProxy = {
   [k: string]: string | undefined
   // This site's field names, so a read such as `f.heading_1` type-checks where the
   // site's tsconfig sets noPropertyAccessFromIndexSignature.
+  data_home_skills_label_en_1?: string
+  data_home_skills_label_fr_1?: string
+  data_home_skills_title_first_en_1?: string
+  data_home_skills_title_first_fr_1?: string
+  data_home_skills_title_second_en_1?: string
+  data_home_skills_title_second_fr_1?: string
+  data_skills_backend_requests_status_1_number?: string
+  data_skills_backend_requests_status_2_number?: string
+  data_skills_backend_requests_status_3_number?: string
+  data_skills_backend_requests_status_4_number?: string
+  data_skills_backend_requests_status_5_number?: string
+  data_skills_backend_requests_status_6_number?: string
+  data_skills_backend_requests_status_7_number?: string
+  data_skills_backend_requests_status_8_number?: string
+  data_skills_backend_title_en_1?: string
+  data_skills_backend_title_fr_1?: string
   data_skills_devops_pipeline_1?: string
   data_skills_devops_pipeline_2?: string
   data_skills_devops_pipeline_3?: string
   data_skills_devops_pipeline_4?: string
   data_skills_devops_pipeline_5?: string
+  data_skills_devops_title_en_1?: string
+  data_skills_devops_title_fr_1?: string
   data_skills_favorite_badge_1?: string
+  data_skills_favorite_description_en_1?: string
+  data_skills_favorite_description_fr_1?: string
+  data_skills_favorite_label_en_1?: string
+  data_skills_favorite_label_fr_1?: string
+  data_skills_frontend_title_en_1?: string
+  data_skills_frontend_title_fr_1?: string
+  data_skills_languages_title_en_1?: string
+  data_skills_languages_title_fr_1?: string
   data_skills_learning_items_1?: string
   data_skills_learning_items_2?: string
   data_skills_learning_items_3?: string
@@ -462,8 +523,25 @@ type FieldProxy = {
   data_skills_learning_items_5?: string
   data_skills_learning_items_6?: string
   data_skills_learning_items_7?: string
+  data_skills_learning_label_en_1?: string
+  data_skills_learning_label_fr_1?: string
+  data_skills_work_style_title_en_1?: string
+  data_skills_work_style_title_fr_1?: string
+  data_skills_work_style_traits_text_en_1?: string
+  data_skills_work_style_traits_text_en_2?: string
+  data_skills_work_style_traits_text_en_3?: string
+  data_skills_work_style_traits_text_fr_1?: string
+  data_skills_work_style_traits_text_fr_2?: string
+  data_skills_work_style_traits_text_fr_3?: string
+  data_skills_work_style_traits_title_en_1?: string
+  data_skills_work_style_traits_title_en_2?: string
+  data_skills_work_style_traits_title_en_3?: string
+  data_skills_work_style_traits_title_fr_1?: string
+  data_skills_work_style_traits_title_fr_2?: string
+  data_skills_work_style_traits_title_fr_3?: string
   eyebrow_index_1?: string
   field_picture_in_portrait_1?: string
+  filter_tabs_filtertabs_less_label_1?: string
   hero_actions_text_1?: string
   hero_actions_text_2?: string
   hero_actions_text_3?: string
@@ -647,6 +725,7 @@ function invalidateVunoraSharedCaches(): void {
   siteChromeCache.clear()
   vunoraFailures.clear()
 }
+const vunoraBrowserAnswers = new Map<string, unknown>()
 
 // ── One request per key, and a backoff after a failure ──────────────────
 const VUNORA_BACKOFF_MIN_MS = 30_000
@@ -684,7 +763,7 @@ function vunoraRead<T>(
   const id = ns + '|' + key
   const has = store.has(key)
   const result: { data: T | null; settled: boolean; fallback?: boolean } = {
-    data: has ? (store.get(key) ?? null) : ((vunoraSeedFor(ns + '|' + seedKey) as T | undefined) ?? null),
+    data: has ? (store.get(key) ?? null) : vunoraBrowserAnswers.has(id) ? (vunoraBrowserAnswers.get(id) as T | null) : ((vunoraSeedFor(ns + '|' + seedKey) as T | undefined) ?? null),
     settled: has,
   }
   if (withFallback) result.fallback = !has && vunoraFailures.has(id)
@@ -704,6 +783,7 @@ function vunoraRead<T>(
       (value) => {
         if (vunoraInflight.get(id) !== request) return
         store.set(key, value)
+        if (typeof window !== 'undefined' && vunoraSeedValues.has(ns + '|' + seedKey)) vunoraBrowserAnswers.set(id, value)
         vunoraTagSeed(value, id)
         vunoraFailures.delete(id)
         result.data = value
@@ -808,7 +888,7 @@ async function vunoraReadPageDoc(slug: string, locale: string): Promise<VunoraPa
   )
   return j?.docs?.[0] ?? null
 }
-const useVunoraContentStore: () => void = vunoraStoreHook(subscribeToVunoraContent, () => vunoraContentVersion)
+export const useVunoraContentStore: () => void = vunoraStoreHook(subscribeToVunoraContent, () => vunoraContentVersion)
 
 const __vunoraFieldSource = Symbol.for('vunora.fieldSource')
 let __vunoraFieldLaneCount = 0
@@ -1989,13 +2069,14 @@ async function vunoraLoaderText(reads: Array<[id: string, answer: Promise<unknow
 
 export async function loadPage(
   slug: string,
-  opts: { locale?: string | undefined; blocks?: readonly string[] | undefined } = {},
+  opts: { locale?: string | undefined; blocks?: readonly string[] | undefined; defaultBlocks?: readonly string[] | undefined } = {},
 ): Promise<string | null> {
   if (!API_URL || !WEBSITE_ID || vunoraOwnLanguage(opts.locale)) return null
   const id = 'page|' + `${slug}:${opts.locale ?? 'default'}`
   return vunoraLoaderText([
     [id, vunoraLoaderRead(id, () => vunoraReadPage(slug, opts.locale), () => vunoraPageRead(slug, opts.locale))],
     ...vunoraBlockLoads(opts.blocks ?? [], opts.locale),
+    ...vunoraBlockLoads(opts.defaultBlocks ?? [], undefined),
   ])
 }
 
@@ -2035,6 +2116,25 @@ function vunoraUnavailable<R extends { data: unknown; settled: boolean }>(
 }
 
 const postsCache = new Map<string, VunoraPost[] | null>()
+const vunoraListsDrawn = new Map<string, VunoraPost[]>()
+function vunoraDrawnList(
+  store: Map<string, VunoraPost[] | null>,
+  key: string,
+  read: { data: VunoraPost[] | null; settled: boolean; fallback: boolean },
+): { data: VunoraPost[] | null; settled: boolean; fallback: boolean } {
+  if (typeof window === 'undefined') return read
+  if (store.has(key)) {
+    if (read.data) vunoraListsDrawn.set(key, read.data)
+    return read
+  }
+  const drawn = vunoraListsDrawn.get(key)
+  if (drawn) {
+    read.data = drawn
+    read.fallback = false
+  }
+  return read
+}
+
 const postBySlugCache = new Map<string, VunoraPost | null>()
 
 export function fetchPosts(
@@ -2045,11 +2145,11 @@ export function fetchPosts(
     postsCache.set(key, null)
     return { data: null, settled: true, fallback: true }
   }
-  return vunoraRead('posts', postsCache, key, async () => {
+  return vunoraDrawnList(postsCache, key, vunoraRead('posts', postsCache, key, async () => {
     const docs = await vunoraLoadPosts(opts)
     if (docs === null) throw new Error('Vunora posts read failed')
     return docs
-  }, key, true)
+  }, key, true))
 }
 
 export function fetchPostBySlug(
@@ -2064,7 +2164,8 @@ export function fetchPostBySlug(
   const url = vunoraPostBySlugUrl(slug, opts.locale, opts.type)
   return vunoraUnavailable('post', key, vunoraRead('post', postBySlugCache, key, async () => {
     const j = await vunoraReadJson<{ docs?: VunoraPost[] }>(url)
-    return j?.docs?.[0] ?? null
+    if (!Array.isArray(j?.docs) || (j.docs.length && !j.docs[0])) throw new Error('Vunora post read failed')
+    return j.docs[0] ?? null
   }, key, true))
 }
 
@@ -3908,5 +4009,5 @@ export function vunoraLocale(
 // language (a literal in its code). A language with no row of its own for one
 // reads the default language's row, so an edit there reaches it.
 vunoraFollowDefault.locale = "fr"
-vunoraFollowDefault.pages = {}
+vunoraFollowDefault.pages = {"projects":["filter_tabs_filtertabs_less_label_1"]}
 vunoraFollowDefault.blocks = {"6510a19e5011223f":["eyebrow_index_1"],"a6dc556b4c978e2f":["text_1"],"f8aeedd00f18e24f":["text_1","text_2","windowbar_title_1"]}

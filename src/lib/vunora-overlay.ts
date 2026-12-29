@@ -183,8 +183,9 @@ function __vunoraGestureTarget(e: Event) {
   return tgt && typeof tgt.closest === 'function' && !tgt.closest('[data-vunora-rich-toolbar]') ? tgt : null
 }
 
+var __vunoraActivation = 'a[href],button,[role="button"],input[type="submit"],input[type="button"]'
 function __vunoraInertActivation(e: Event, tgt: any) {
-  if (__vunoraPreviewSessionId() && tgt.closest('a[href],button,[role="button"],input[type="submit"],input[type="button"]')) {
+  if (__vunoraPreviewSessionId() && tgt.closest(__vunoraActivation)) {
     e.preventDefault()
     e.stopPropagation()
   }
@@ -1971,6 +1972,13 @@ var __VUNORA_PAGE_HEADING_MAX = 300
 var __VUNORA_PAGE_PATH_MAX = 2048
 var __VUNORA_PAGE_TEXT_SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, OPTION: 1, DATALIST: 1 }
 
+function __vunoraAfterFieldPaint() {
+  __vunoraSchedulePageText()
+  if (!__vunoraInCanvas()) return
+  clearTimeout(__vunoraPaintedTreeTimer)
+  __vunoraPaintedTreeTimer = setTimeout(__vunoraPostCanvasTree, 400)
+}
+
 function __vunoraSchedulePageText() {
   var m = __vunoraCurrentOverlayMode()
   if (m !== 'edit' && m !== 'canvas') return
@@ -3646,11 +3654,11 @@ function initVunoraClickToEdit() {
   }
 
   var STYLE_ID = 'vunora-c2e-style'
-  if (!document.getElementById(STYLE_ID)) {
-    var style = document.createElement('style')
+  var style: HTMLElement | null = document.getElementById(STYLE_ID)
+  if (!style || __myHost) {
+    style = style || document.createElement('style')
     style.id = STYLE_ID
     style.textContent =
-      '[data-vunora-edit]{position:relative}' +
       '.vunora-c2e-btn{position:absolute;top:8px;right:8px;z-index:2147483646;' +
       'display:inline-flex;align-items:center;gap:6px;padding:6px 10px;' +
       'font:600 12px/1 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;' +
@@ -3658,33 +3666,27 @@ function initVunoraClickToEdit() {
       'box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;pointer-events:none;' +
       'transition:opacity .12s ease;text-decoration:none}' +
       '[data-vunora-edit]:hover>.vunora-c2e-btn,.vunora-c2e-btn:focus{opacity:1;pointer-events:auto}' +
-      '[data-vunora-field]{cursor:text;border-radius:4px;' +
-      'transition:box-shadow .12s ease,background-color .12s ease,opacity .12s ease}' +
-      '[data-vunora-field]:hover{background-color:rgba(109,40,217,.05);' +
+      '[data-vunora-field]:where(:not([data-vunora-field^="posts:"])){cursor:text}' +
+      '[data-vunora-field]:where(:not([data-vunora-field^="posts:"])):hover{' +
       'box-shadow:0 0 0 1.5px rgba(109,40,217,.4);' +
       'box-shadow:0 0 0 1.5px color-mix(in srgb, #6d28d9 40%, transparent)}' +
-      '[data-vunora-field][data-vunora-editing="1"]{background-color:transparent;outline:none;' +
+      '[data-vunora-field][data-vunora-editing="1"]{outline:none;' +
       'box-shadow:0 0 0 1.5px rgba(109,40,217,.6);' +
       'box-shadow:0 0 0 1.5px color-mix(in srgb, #6d28d9 60%, transparent)}' +
       '@keyframes vunora-c2e-pulse{0%,100%{opacity:.55}50%{opacity:.8}}' +
       '[data-vunora-field][data-vunora-saving="1"]{opacity:.55;' +
       'animation:vunora-c2e-pulse 1.4s ease-in-out infinite}' +
-      '[data-vunora-field][data-vunora-saved="1"]{background-color:rgba(16,185,129,.08);' +
-      'box-shadow:0 0 0 1.5px rgba(16,185,129,.45);' +
-      'transition:box-shadow 1.2s ease,background-color 1.2s ease}' +
-      '[data-vunora-field][data-vunora-error="1"]{background-color:rgba(239,68,68,.08);' +
+      '[data-vunora-field][data-vunora-saved="1"]{' +
+      'box-shadow:0 0 0 1.5px rgba(16,185,129,.45);transition:box-shadow 1.2s ease}' +
+      '[data-vunora-field][data-vunora-error="1"]{' +
       'box-shadow:0 0 0 1.5px rgba(239,68,68,.5)}' +
-      '[data-vunora-field^="posts:"]{cursor:default}' +
-      '[data-vunora-field^="posts:"]:hover{background-color:transparent;box-shadow:none}' +
-      '.vunora-mapping-mode [data-vunora-anchor]{cursor:pointer;border-radius:4px;' +
+      '.vunora-mapping-mode [data-vunora-anchor]{cursor:pointer;' +
       'box-shadow:0 0 0 1.5px rgba(37,99,235,.5);' +
-      'box-shadow:0 0 0 1.5px color-mix(in srgb, #2563eb 50%, transparent);' +
-      'transition:box-shadow .12s ease}' +
+      'box-shadow:0 0 0 1.5px color-mix(in srgb, #2563eb 50%, transparent)}' +
       '.vunora-mapping-mode [data-vunora-anchor]:hover{' +
       'box-shadow:0 0 0 2px rgba(37,99,235,.85);' +
       'box-shadow:0 0 0 2px color-mix(in srgb, #2563eb 85%, transparent)}' +
-      '.vunora-canvas-mode [data-vunora-anchor]{cursor:pointer;border-radius:4px;' +
-      'transition:box-shadow .12s ease}' +
+      '.vunora-canvas-mode [data-vunora-anchor]{cursor:pointer}' +
       '.vunora-canvas-mode [data-vunora-anchor]:hover{' +
       'box-shadow:0 0 0 1.5px rgba(37,99,235,.35);' +
       'box-shadow:0 0 0 1.5px color-mix(in srgb, #2563eb 35%, transparent)}' +
@@ -3699,17 +3701,13 @@ function initVunoraClickToEdit() {
       '.vunora-canvas-mode [data-vunora-canvas-hidden="1"]{display:none!important}' +
       '.vunora-canvas-mode [data-vunora-canvas-locked="1"]{cursor:not-allowed}' +
       '.vunora-canvas-mode [data-vunora-anchor][data-vunora-editing="1"]{cursor:text;' +
-      'background-color:transparent;' +
       'box-shadow:0 0 0 1.5px rgba(109,40,217,.6);' +
       'box-shadow:0 0 0 1.5px color-mix(in srgb, #6d28d9 60%, transparent)}' +
       '.vunora-canvas-mode [data-vunora-anchor][data-vunora-saving="1"]{opacity:.55;' +
       'animation:vunora-c2e-pulse 1.4s ease-in-out infinite}' +
       '.vunora-canvas-mode [data-vunora-anchor][data-vunora-saved="1"]{' +
-      'background-color:rgba(16,185,129,.08);' +
-      'box-shadow:0 0 0 1.5px rgba(16,185,129,.45);' +
-      'transition:box-shadow 1.2s ease,background-color 1.2s ease}' +
+      'box-shadow:0 0 0 1.5px rgba(16,185,129,.45);transition:box-shadow 1.2s ease}' +
       '.vunora-canvas-mode [data-vunora-anchor][data-vunora-error="1"]{' +
-      'background-color:rgba(239,68,68,.08);' +
       'box-shadow:0 0 0 1.5px rgba(239,68,68,.5)}' +
       '[data-vunora-rich-toolbar]{position:fixed;z-index:2147483647;display:flex;align-items:center;gap:2px;' +
       'max-width:calc(100vw - 16px);overflow:auto;padding:4px;border-radius:8px;' +
@@ -3831,6 +3829,28 @@ function initVunoraClickToEdit() {
     if (!alive()) return
     scheduleFieldScan()
   })
+
+  function guardInlineEdit(e: Event) {
+    var edit = __vunoraActiveEdit
+    if (!edit || !alive()) return
+    if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Enter') return
+    var tgt = __vunoraGestureTarget(e)
+    if (!tgt) return
+    var inside = edit.el.contains(tgt)
+    var control = tgt.closest(__vunoraActivation + ',label,input[type="image"]')
+    if (!inside) {
+      if (!control) return
+      if (e.type === 'click' && tgt.closest('[data-vunora-field]')) return
+      if (e.type === 'click' && __vunoraInCanvas() && tgt.closest('[data-vunora-anchor]')) return
+    }
+    e.stopImmediatePropagation()
+    if (inside && e.type === 'keydown') edit.onKeydown(e)
+    else if (control) e.preventDefault()
+  }
+  window.addEventListener('click', guardInlineEdit, true)
+  window.addEventListener('dblclick', guardInlineEdit, true)
+  window.addEventListener('auxclick', guardInlineEdit, true)
+  window.addEventListener('keydown', guardInlineEdit, true)
 
   document.addEventListener('click', function (e) {
     if (!alive()) return
@@ -4118,7 +4138,7 @@ function initVunoraClickToEdit() {
         if (__vunoraPaintFieldValue(dfEntry.collection, dfEntry.docId, dfEntry.fieldName, dfEntry.value) > 0) draftPainted++
         else draftUnpainted.push(dfEntry.fieldName)
       }
-      if (draftPainted > 0 || draftBody === 'painted') __vunoraSchedulePageText()
+      if (draftPainted > 0 || draftBody === 'painted') __vunoraAfterFieldPaint()
       __vunoraPostDraftFieldsApplied(data.messageId, draftPainted, draftOffered, draftBody, draftUnpainted)
       return
     }
@@ -4342,9 +4362,7 @@ function initVunoraClickToEdit() {
       var previewCap = data.collection === 'posts' && data.fieldName === __VUNORA_POST_BODY_FIELD ? __VUNORA_POST_BODY_MAX : 10000
       if (typeof data.value !== 'string' || data.value.length > previewCap) return
       if (__vunoraPaintFieldValue(data.collection, data.docId, data.fieldName, data.value) > 0) {
-        __vunoraSchedulePageText()
-        clearTimeout(__vunoraPaintedTreeTimer)
-        __vunoraPaintedTreeTimer = setTimeout(__vunoraPostCanvasTree, 400)
+        __vunoraAfterFieldPaint()
       }
       return
     }

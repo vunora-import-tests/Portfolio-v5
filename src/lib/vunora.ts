@@ -484,38 +484,14 @@ type FieldProxy = {
   [k: string]: string | undefined
   // This site's field names, so a read such as `f.heading_1` type-checks where the
   // site's tsconfig sets noPropertyAccessFromIndexSignature.
-  data_home_skills_label_en_1?: string
-  data_home_skills_label_fr_1?: string
-  data_home_skills_title_first_en_1?: string
-  data_home_skills_title_first_fr_1?: string
-  data_home_skills_title_second_en_1?: string
-  data_home_skills_title_second_fr_1?: string
-  data_skills_backend_requests_status_1_number?: string
-  data_skills_backend_requests_status_2_number?: string
-  data_skills_backend_requests_status_3_number?: string
-  data_skills_backend_requests_status_4_number?: string
-  data_skills_backend_requests_status_5_number?: string
-  data_skills_backend_requests_status_6_number?: string
-  data_skills_backend_requests_status_7_number?: string
-  data_skills_backend_requests_status_8_number?: string
-  data_skills_backend_title_en_1?: string
-  data_skills_backend_title_fr_1?: string
   data_skills_devops_pipeline_1?: string
   data_skills_devops_pipeline_2?: string
   data_skills_devops_pipeline_3?: string
   data_skills_devops_pipeline_4?: string
   data_skills_devops_pipeline_5?: string
-  data_skills_devops_title_en_1?: string
-  data_skills_devops_title_fr_1?: string
   data_skills_favorite_badge_1?: string
-  data_skills_favorite_description_en_1?: string
   data_skills_favorite_description_fr_1?: string
-  data_skills_favorite_label_en_1?: string
   data_skills_favorite_label_fr_1?: string
-  data_skills_frontend_title_en_1?: string
-  data_skills_frontend_title_fr_1?: string
-  data_skills_languages_title_en_1?: string
-  data_skills_languages_title_fr_1?: string
   data_skills_learning_items_1?: string
   data_skills_learning_items_2?: string
   data_skills_learning_items_3?: string
@@ -523,35 +499,27 @@ type FieldProxy = {
   data_skills_learning_items_5?: string
   data_skills_learning_items_6?: string
   data_skills_learning_items_7?: string
-  data_skills_learning_label_en_1?: string
   data_skills_learning_label_fr_1?: string
-  data_skills_work_style_title_en_1?: string
-  data_skills_work_style_title_fr_1?: string
-  data_skills_work_style_traits_text_en_1?: string
-  data_skills_work_style_traits_text_en_2?: string
-  data_skills_work_style_traits_text_en_3?: string
   data_skills_work_style_traits_text_fr_1?: string
   data_skills_work_style_traits_text_fr_2?: string
   data_skills_work_style_traits_text_fr_3?: string
-  data_skills_work_style_traits_title_en_1?: string
-  data_skills_work_style_traits_title_en_2?: string
-  data_skills_work_style_traits_title_en_3?: string
   data_skills_work_style_traits_title_fr_1?: string
   data_skills_work_style_traits_title_fr_2?: string
   data_skills_work_style_traits_title_fr_3?: string
   eyebrow_index_1?: string
   field_picture_in_portrait_1?: string
-  filter_tabs_filtertabs_less_label_1?: string
   hero_actions_text_1?: string
   hero_actions_text_2?: string
   hero_actions_text_3?: string
-  hero_portrait_profile_company_1?: string
   hero_portrait_text_1?: string
+  hero_title_text_1?: string
   not_found_terminal_hint_1?: string
   project_row_cursor_view_1?: string
   project_stack_card_cursor_view_1?: string
   project_stack_card_cursor_view_2?: string
   project_stack_card_project_case_study_1?: string
+  projects_title_first_1?: string
+  projects_title_second_1?: string
   skills_section_text_1?: string
   skills_section_text_2?: string
   skills_section_text_3?: string
@@ -4009,5 +3977,5 @@ export function vunoraLocale(
 // language (a literal in its code). A language with no row of its own for one
 // reads the default language's row, so an edit there reaches it.
 vunoraFollowDefault.locale = "fr"
-vunoraFollowDefault.pages = {"projects":["filter_tabs_filtertabs_less_label_1"]}
-vunoraFollowDefault.blocks = {"6510a19e5011223f":["eyebrow_index_1"],"a6dc556b4c978e2f":["text_1"],"f8aeedd00f18e24f":["text_1","text_2","windowbar_title_1"]}
+vunoraFollowDefault.pages = {"home":["hero_title_text_1"]}
+vunoraFollowDefault.blocks = {"5c6bda63abc88fa5":["text_1"],"6510a19e5011223f":["eyebrow_index_1"],"a6dc556b4c978e2f":["text_1"],"f8aeedd00f18e24f":["text_1","text_2","windowbar_title_1"]}

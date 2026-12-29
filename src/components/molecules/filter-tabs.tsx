@@ -2,7 +2,6 @@ import { useState } from "react"
 
 import { ActivePill } from "#/components/atoms/active-pill"
 import { cn } from "#/lib/cn"
-import { fetchPage, useVunoraEditScope } from "../../lib/vunora"
 
 /** Option of {@link FilterTabs}. */
 export type FilterOption = {
@@ -24,8 +23,6 @@ type FilterTabsProps = {
 
 /** Pill filters with a sliding selection, optionally collapsed after `limit` options. */
 export const FilterTabs = ({ options, value, onChange, limit = options.length, lessLabel = "-" }: FilterTabsProps) => {
-  const { data: cmsPage } = fetchPage("projects")
-  useVunoraEditScope(cmsPage, "src/components/molecules/filter-tabs.tsx")
 	const [ expanded, setExpanded ] = useState(false)
 	// The selected option stays visible, even past the limit.
 	const shown = expanded ? options : options.filter((option, index) => index < limit || option.value === value)

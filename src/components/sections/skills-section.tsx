@@ -27,7 +27,7 @@ const ICON_STROKE = 1.75
 
 /** Toolbox bento grid, one animation per card. */
 export const SkillsSection = () => {
-  const { data: cmsPage } = fetchPage("lang")
+  const { data: cmsPage } = fetchPage("home")
   const f = useFields(cmsPage)
   useVunoraEditScope(cmsPage, "src/components/sections/skills-section.tsx")
 	const { pick } = useI18n()
